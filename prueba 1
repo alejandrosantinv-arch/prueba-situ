@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Resumen Automático de Imagen</title>
+  <!-- Tesseract.js para OCR -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.0.2/dist/tesseract.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 0 20px;
+      line-height: 1.5;
+    }
+    h1, h2 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    input, button {
+      display: block;
+      margin: 10px auto;
+      padding: 8px 12px;
+      font-size: 1rem;
+    }
+    #preview {
+      display: block;
+      max-width: 100%;
+      margin: 10px auto;
+      border: 1px solid #ccc;
+    }
+    pre {
+      background: #f4f4f4;
+      padding: 10px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <h1>📄 Resumir Texto de Imagen</h1>
+
+  <!-- Selector de imagen -->
+  <input type="file" id="imageInput" accept="image/*" />
+
+  <!-- Vista previa -->
+  <img id="preview" src="" alt="Vista previa de la imagen" />
+
+  <!-- Botón de procesamiento -->
+  <button id="processButton">Extraer y Resumir</button>
+
+  <!-- Resultados -->
+  <h2>Texto extraído</h2>
+  <pre id="extractedText">Aquí aparecerá el texto extraído…</pre>
+
+  <h2>Resumen</h2>
+  <pre id="summary">Aquí aparecerá el resumen…</pre>
+
+  <script>
+    const imageInput = document.getElementById('imageInput');
+    const preview = document.getElementById('preview');
+    const processButton = document.getElementById('processButton');
+    const extractedTextElem = document.getElementById('extractedText');
+    const summaryElem = document.getElementById('summary');
+
+    // Mostrar vista previa al seleccionar imagen
+    imageInput.addEventListener('change', () => {
+      const file = imageInput.files[0];
+      if (!file) return;
+      preview.src = URL.createObjectURL(file);
+    });
+
+    // Al hacer clic, extraer y resumir
+    processButton.addEventListener('click', async () => {
+      if (!preview.src) {
+        alert('Por favor, sube primero una imagen.');
+        return;
+      }
+      extractedTextElem.textContent = '⏳ Procesando OCR…';
+      summaryElem.textContent = '';
+
+      // Ejecutar OCR
+      const { data: { text } } = await Tesseract.recognize(preview.src, 'spa', {
+        logger: m => console.log(m)
+      });
+
+      // Mostrar texto extraído
+      extractedTextElem.textContent = text.trim() || 'No se detectó texto.';
+
+      // Generar resumen (primeras 3 frases)
+      summaryElem.textContent = generateSummary(text, 3);
+    });
+
+    // Función básica para extraer primeras N frases
+    function generateSummary(text, maxSentences) {
+      const sentences = text
+        .replace(/\s+/g, ' ')
+        .match(/[^\.!\?]+[\.!\?]+/g) || [];
+      const selected = sentences.slice(0, maxSentences);
+      return selected.length
+        ? selected.join(' ').trim()
+        : 'No se pudo generar resumen.';
+    }
+  </script>
+</body>
+</html>
